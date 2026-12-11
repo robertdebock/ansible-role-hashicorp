@@ -38,8 +38,17 @@
             - name: Download GPG key
               ansible.builtin.get_url:
                 url: "https://apt.releases.hashicorp.com/gpg"
-                dest: /etc/apt/keyrings/hashicorp-archive-keyring.gpg
+                dest: /etc/apt/keyrings/hashicorp-archive-keyring.asc
                 mode: "0644"
+              register: hashicorp_gpg_key
+
+            # The key is ASCII armored, recent apt versions (Ubuntu 26.04) ignore an armored key in a `.gpg` file.
+            - name: Convert the GPG key to the binary format  # noqa no-handler
+              ansible.builtin.command:
+                cmd: gpg --dearmor --yes --output /etc/apt/keyrings/hashicorp-archive-keyring.gpg /etc/apt/keyrings/hashicorp-archive-keyring.asc
+              changed_when: true
+              when:
+                - hashicorp_gpg_key is changed
 
             - name: Install repository for Debian (modern method)
               ansible.builtin.apt_repository:
